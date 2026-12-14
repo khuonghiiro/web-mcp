@@ -3,8 +3,8 @@
   "name": "Web-to-MCP Studio",
   "version": "0.3.0",
   "description": "Kết nối AI điều khiển web như người dùng hoặc thao tác nhanh, và tùy chỉnh giao diện web bằng JS/CSS.",
-  "minimum_chrome_version": "118",
-  "permissions": ["activeTab", "debugger", "downloads", "storage", "alarms", "scripting", "tabs"],
+  "minimum_chrome_version": "120",
+  "permissions": ["activeTab", "debugger", "downloads", "storage", "alarms", "scripting", "tabs", "userScripts"],
   "host_permissions": ["http://*/*", "https://*/*"],
   "icons": {
     "16": "icons/icon16.png",

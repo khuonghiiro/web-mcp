@@ -37,6 +37,24 @@ export function matchesModPattern(urlString, pattern) {
   return host === normalized;
 }
 
+export function toChromeMatchPatterns(pattern) {
+  const normalized = normalizePattern(pattern);
+  if (!normalized) return [];
+  if (normalized === '*') return ['http://*/*', 'https://*/*'];
+  try {
+    if (/^https?:\/\//i.test(normalized)) {
+      const u = new URL(normalized);
+      const scheme = u.protocol.replace(':', '').toLowerCase();
+      return [`${scheme}://${u.hostname.toLowerCase()}/*`];
+    }
+  } catch {
+    // Fall back to host extraction.
+  }
+  const hostPart = normalized.split('/')[0].replace(/:\d+$/, '');
+  if (!hostPart) return [];
+  return [`http://${hostPart}/*`, `https://${hostPart}/*`];
+}
+
 export function createModId() {
   return 'mod_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
 }

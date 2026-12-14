@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <title>Web-to-MCP Studio</title>
   <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="confirm.css">
 </head>
 <body>
   <header class="topbar">
@@ -19,6 +20,11 @@
     <button id="tab-ai" class="tab active" role="tab" aria-selected="true">Điều khiển AI</button>
     <button id="tab-mods" class="tab" role="tab" aria-selected="false">Giao diện JS/CSS <span id="mods-badge" class="badge" hidden>0</span></button>
   </nav>
+
+  <div id="userscripts-tip" class="tip-banner" hidden>
+    <span>Để JS mod tự chạy lại khi reload (YouTube, Facebook…), hãy bật <strong>Allow user scripts</strong> trong chi tiết tiện ích.</span>
+    <button id="btn-open-ext-settings" type="button" class="btn-chip">Mở cài đặt</button>
+  </div>
 
   <main id="panel-ai" class="panel">
     <section class="card">

@@ -1,6 +1,6 @@
 import { pageAction } from './remote.js';
 import { parsePairingUrl } from './pairing.js';
-import { exportModsBundle, matchesModPattern, parseModImport, sanitizeMod } from './mods.js';
+import { exportModsBundle, matchesModPattern, normalizePattern, parseModImport, sanitizeMod, toChromeMatchPatterns } from './mods.js';
 
 let session;
 let busy = false;
@@ -62,8 +62,106 @@ async function getMods() {
   return Array.isArray(uiMods) ? uiMods : [];
 }
 
+function buildUserScriptCode(mod) {
+  const matchCheck = `const __normalized = ${JSON.stringify(normalizePattern(mod.match))};
+  const __matchesUrl = (() => {
+    if (!__normalized) return false;
+    if (__normalized === '*') return true;
+    const __host = location.hostname.toLowerCase();
+    if (__normalized.startsWith('*.')) {
+      const __base = __normalized.slice(2);
+      return __host === __base || __host.endsWith('.' + __base);
+    }
+    if (/^https?:\\/\\//i.test(__normalized)) return location.href.toLowerCase().startsWith(__normalized);
+    if (__normalized.includes('/')) {
+      const __hp = (__host + location.pathname).toLowerCase();
+      return __hp === __normalized || __hp.startsWith(__normalized + '/') || __hp.startsWith(__normalized);
+    }
+    return __host === __normalized;
+  })();
+  if (!__matchesUrl) return;`;
+  return `(() => {
+  try {
+    ${matchCheck}
+    window.__webMcpMods = window.__webMcpMods || {};
+    if (typeof window.__webMcpMods[${JSON.stringify(mod.id)}]?.cleanup === 'function') {
+      try { window.__webMcpMods[${JSON.stringify(mod.id)}].cleanup(); } catch {}
+    }
+    const __modCleanup = (() => {\n${mod.js}\n})();
+    window.__webMcpMods[${JSON.stringify(mod.id)}] = { cleanup: typeof __modCleanup === 'function' ? __modCleanup : null };
+  } catch (e) { console.warn('[Web-to-MCP Mod]', ${JSON.stringify(mod.id)}, e); }
+})();`;
+}
+
+let userScriptsError = '';
+
+async function syncUserScripts(modsInput) {
+  if (!chrome.userScripts?.register) {
+    userScriptsError = 'Chưa bật quyền Allow user scripts trong chi tiết tiện ích.';
+    return new Set();
+  }
+  try {
+    const mods = modsInput ?? await getMods();
+    const scripts = [];
+    for (const mod of mods) {
+      if (!mod.enabled || !mod.js?.trim()) continue;
+      const matches = toChromeMatchPatterns(mod.match);
+      if (!matches.length) continue;
+      scripts.push({
+        id: 'webmcp_' + mod.id,
+        matches,
+        js: [{ code: buildUserScriptCode(mod) }],
+        world: 'MAIN',
+        runAt: 'document_idle'
+      });
+    }
+    await chrome.userScripts.unregister().catch(() => {});
+    if (scripts.length) {
+      await chrome.userScripts.register(scripts);
+    }
+    userScriptsError = '';
+    return new Set(scripts.map(s => s.id.slice('webmcp_'.length)));
+  } catch (err) {
+    userScriptsError = err?.message || String(err);
+    console.warn('[Web-to-MCP] syncUserScripts failed:', err);
+    return new Set();
+  }
+}
+
+async function ensureUserScriptsSynced(mods) {
+  if (!await isUserScriptsAvailable()) return new Set();
+  const registered = await getRegisteredUserScriptIds();
+  const expectedIds = mods.filter(m => m.enabled && m.js?.trim() && toChromeMatchPatterns(m.match).length).map(m => m.id);
+  const needsSync = expectedIds.some(id => !registered.has(id)) || registered.size !== expectedIds.length;
+  if (needsSync) {
+    await syncUserScripts(mods);
+  }
+  return registered;
+}
+
+async function isUserScriptsAvailable() {
+  if (!chrome.userScripts?.register) return false;
+  try {
+    await chrome.userScripts.getScripts();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function getRegisteredUserScriptIds() {
+  if (!chrome.userScripts?.getScripts) return new Set();
+  try {
+    const existing = await chrome.userScripts.getScripts();
+    return new Set(existing.map(s => s.id).filter(id => id.startsWith('webmcp_')).map(id => id.slice('webmcp_'.length)));
+  } catch {
+    return new Set();
+  }
+}
+
 async function saveMods(mods) {
   await chrome.storage.local.set({ uiMods: mods });
+  await syncUserScripts(mods);
   return mods;
 }
 
@@ -84,7 +182,7 @@ function injectModJsInPage(modId, code) {
     (document.head || document.documentElement).appendChild(script);
     script.remove();
     document.removeEventListener('securitypolicyviolation', onCsp);
-    if (cspBlocked) return { ok: false, cspBlocked: true, error: 'Trang chặn inline JS do CSP; CSS vẫn được áp dụng. Kết nối AI để chạy JS vượt CSP.' };
+    if (cspBlocked) return { ok: false, cspBlocked: true, error: 'Trang chặn inline JS do CSP; CSS vẫn được áp dụng. Bật "Allow user scripts" trong chi tiết tiện ích (chrome://extensions) hoặc Kết nối AI để chạy JS vượt CSP.' };
     return { ok: true };
   } catch (error) {
     return { ok: false, error: error?.message || String(error) };
@@ -139,9 +237,15 @@ async function runModJsOnTab(tabId, modId, jsCode) {
   return res?.result ?? { ok: true };
 }
 
-async function applyModToTab(tabId, mod, cssOnly = false) {
-  await removeTabCss(tabId, mod.id);
+const tabSyncQueues = new Map();
+
+async function applyModToTab(tabId, mod, options = {}) {
+  const { cssOnly = false, skipJsIfRegistered = false, registeredIds = null } = typeof options === 'boolean' ? { cssOnly: options } : options;
+  const cssMap = await getAppliedCssMap();
+  const currentAppliedCss = cssMap[String(tabId)]?.[mod.id] || '';
+
   if (!mod.enabled) {
+    await removeTabCss(tabId, mod.id);
     if (!cssOnly) {
       if (session?.tabId === tabId) {
         await command(tabId, 'Runtime.evaluate', { expression: `(${cleanupModJsInPage.toString()})(${JSON.stringify(mod.id)})` }).catch(() => {});
@@ -151,24 +255,54 @@ async function applyModToTab(tabId, mod, cssOnly = false) {
     }
     return { ok: true, enabled: false };
   }
-  if (mod.css?.trim()) {
-    await chrome.scripting.insertCSS({ target: { tabId }, css: mod.css });
-    await setAppliedCssEntry(tabId, mod.id, mod.css);
+
+  const nextCss = mod.css?.trim() ? mod.css : '';
+  if (currentAppliedCss !== nextCss) {
+    await removeTabCss(tabId, mod.id);
+    if (nextCss) {
+      await chrome.scripting.insertCSS({ target: { tabId }, css: nextCss });
+      await setAppliedCssEntry(tabId, mod.id, nextCss);
+    }
   }
-  if (!cssOnly && mod.js?.trim()) {
+
+  const handledByUserScripts = skipJsIfRegistered && registeredIds?.has(mod.id);
+  if (!cssOnly && !handledByUserScripts && mod.js?.trim()) {
     const jsResult = await runModJsOnTab(tabId, mod.id, mod.js);
     if (!jsResult.ok) return { ok: true, enabled: true, jsWarning: jsResult.error };
   }
   return { ok: true, enabled: true };
 }
 
+function enqueueTabSync(tabId, task) {
+  const prev = tabSyncQueues.get(tabId) || Promise.resolve();
+  const next = prev.catch(() => {}).then(task).finally(() => {
+    if (tabSyncQueues.get(tabId) === next) tabSyncQueues.delete(tabId);
+  });
+  tabSyncQueues.set(tabId, next);
+  return next;
+}
+
 async function syncTabMods(tabId, url, phase = 'complete') {
   if (!url || !/^https?:\/\//i.test(url)) return;
-  const mods = await getMods();
-  const matching = mods.filter(m => m.enabled && matchesModPattern(url, m.match));
-  for (const mod of matching) {
-    try { await applyModToTab(tabId, mod, phase === 'loading'); } catch {}
-  }
+  return enqueueTabSync(tabId, async () => {
+    if (phase === 'loading') {
+      await clearAppliedCssTab(tabId);
+    }
+    const mods = await getMods();
+    const matching = mods.filter(m => m.enabled && matchesModPattern(url, m.match));
+    if (!matching.length) return;
+    // Note: check scripts already registered BEFORE this page load; if newly synced now, still inject once on this load.
+    const alreadyRegisteredIds = phase === 'complete' ? await ensureUserScriptsSynced(mods) : null;
+    for (const mod of matching) {
+      try {
+        await applyModToTab(tabId, mod, {
+          cssOnly: phase === 'loading',
+          skipJsIfRegistered: phase === 'complete',
+          registeredIds: alreadyRegisteredIds
+        });
+      } catch {}
+    }
+  });
 }
 
 async function syncMatchingOpenTabs(mod) {
@@ -488,6 +622,7 @@ async function pairBridge(pairingUrl, selectedTab) {
   bridge = connection;
   bridgeError = '';
   await setBadge('AI', '#16a34a');
+  void syncTabMods(session.tabId, session.targetUrl, 'complete');
   void pollBridge(connection);
 }
 
@@ -707,10 +842,12 @@ async function armAuto() {
 
 chrome.runtime.onInstalled.addListener(() => {
   void chrome.alarms.create('studio-auto', { periodInMinutes: 0.5 });
+  void syncUserScripts();
   void tryAutoConnect();
 });
 chrome.runtime.onStartup.addListener(() => {
   void chrome.alarms.create('studio-auto', { periodInMinutes: 0.5 });
+  void syncUserScripts();
   void tryAutoConnect();
 });
 
@@ -719,7 +856,6 @@ chrome.alarms.onAlarm.addListener(alarm => { if (alarm.name === 'studio-auto') v
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   const url = changeInfo.url || tab?.url;
   if (changeInfo.status === 'loading' && url) {
-    void clearAppliedCssTab(tabId);
     void syncTabMods(tabId, url, 'loading');
   } else if ((changeInfo.status === 'complete' || changeInfo.url) && url) {
     void syncTabMods(tabId, url, 'complete');
@@ -751,6 +887,8 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       const autoEnabled = await getAutoEnabled();
       if (autoEnabled && !bridge && !session && !busy && message.fromOpen) void tryAutoConnect();
       const mods = await getMods();
+      const userScriptsAvailable = await isUserScriptsAvailable();
+      if (userScriptsAvailable) await ensureUserScriptsSynced(mods);
       return {
         active: !!session,
         host: session ? new URL(session.targetUrl).host : activeHost,
@@ -761,7 +899,10 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
         autoTarget: autoTarget ?? null,
         aiMode: await getAiMode(),
         modsCount: mods.length,
-        activeModsCount: activeUrl ? mods.filter(m => m.enabled && matchesModPattern(activeUrl, m.match)).length : 0
+        activeModsCount: activeUrl ? mods.filter(m => m.enabled && matchesModPattern(activeUrl, m.match)).length : 0,
+        hasEnabledJsMods: mods.some(m => m.enabled && m.js?.trim()),
+        userScriptsAvailable,
+        userScriptsError
       };
     }
 
@@ -775,7 +916,16 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
       const activeUrl = activeTab?.url ?? '';
       const activeHost = /^https?:\/\//i.test(activeUrl) ? new URL(activeUrl).hostname : '';
-      return { mods: await getMods(), activeUrl, activeHost };
+      const mods = await getMods();
+      const userScriptsAvailable = await isUserScriptsAvailable();
+      if (userScriptsAvailable) await ensureUserScriptsSynced(mods);
+      return {
+        mods,
+        activeUrl,
+        activeHost,
+        userScriptsAvailable,
+        userScriptsError
+      };
     }
 
     if (message.type === 'mods:save') {

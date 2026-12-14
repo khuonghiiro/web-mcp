@@ -1,0 +1,651 @@
+{
+  "domain": "www.youtube.com",
+  "note": "Schema inferred from capture. Shared parameter sets are deduplicated in parameterGroups and inherited via parameterGroup. Required fields and semantics need verification; no captured values.",
+  "endpoints": [
+    {
+      "id": "0c0bfff3f699",
+      "origin": "https://www.youtube.com",
+      "method": "POST",
+      "path": "/api/stats/watchtime",
+      "parameters": [
+        {
+          "name": "ns",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "el",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cpn",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "ver",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cmt",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "fmt",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "fs",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "rt",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "euri",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "lact",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cl",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "state",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "volume",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "subscribed",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cbr",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cbrver",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "c",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cver",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cplayer",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cos",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cosver",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cplatform",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "hl",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cr",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "uga",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "len",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "feature",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "afmt",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "idpj",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "ldpj",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "rti",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "st",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "et",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "muted",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "vis",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "docid",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "ei",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "plid",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "referrer",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "sdetail",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "sourceid",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "of",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "vm",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "X-Youtube-Identity-Token",
+          "location": "header",
+          "type": "string",
+          "localOnly": true,
+          "required": "unknown"
+        },
+        {
+          "name": "session_token",
+          "location": "form",
+          "type": "string",
+          "localOnly": true,
+          "required": "unknown"
+        },
+        {
+          "name": "rtn",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        }
+      ],
+      "statuses": [
+        204
+      ],
+      "verification": "observed-only",
+      "body": {
+        "mimeType": "application/x-www-form-urlencoded",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "session_token": {
+              "type": "local-credential"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "56ef41a5c2ce",
+      "origin": "https://www.youtube.com",
+      "method": "POST",
+      "path": "/api/stats/qoe",
+      "parameters": [
+        {
+          "name": "fmt",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "afmt",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cpn",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "el",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "ns",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "fexp",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cl",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "dai",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "seq",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "docid",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "ei",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "event",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "feature",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "plid",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "sdetail",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "sourceid",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cbr",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cbrver",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "c",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cver",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cplayer",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cos",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cosver",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cplatform",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "bwm",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "qclc",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "bwe",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "bat",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "bh",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "ctmp",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "cmt",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        }
+      ],
+      "statuses": [
+        204
+      ],
+      "verification": "observed-only",
+      "body": {
+        "mimeType": "text/plain",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "id": "4161fdcd9cb4",
+      "origin": "https://www.youtube.com",
+      "method": "POST",
+      "path": "/youtubei/v1/updated_metadata",
+      "parameters": [
+        {
+          "name": "prettyPrint",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "Authorization",
+          "location": "header",
+          "type": "string",
+          "localOnly": true,
+          "required": "unknown"
+        }
+      ],
+      "statuses": [
+        200
+      ],
+      "verification": "observed-only"
+    },
+    {
+      "id": "670947f17c9a",
+      "origin": "https://www.youtube.com",
+      "method": "POST",
+      "path": "/youtubei/v1/log_event",
+      "parameters": [
+        {
+          "name": "alt",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "Authorization",
+          "location": "header",
+          "type": "string",
+          "localOnly": true,
+          "required": "unknown"
+        },
+        {
+          "name": "X-Youtube-Identity-Token",
+          "location": "header",
+          "type": "string",
+          "localOnly": true,
+          "required": "unknown"
+        }
+      ],
+      "statuses": [
+        200
+      ],
+      "verification": "observed-only",
+      "body": {
+        "mimeType": "application/json",
+        "schema": {
+          "type": "string"
+        }
+      }
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import { matchesModPattern } from './mods.js';
+import { confirmAction } from './confirm.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -13,7 +14,7 @@ const modsBadge = $('#mods-badge');
 const modsListEl = $('#mods-list');
 const toastEl = $('#toast');
 
-let currentState = { activeUrl: '', activeHost: '', mods: [], filter: 'site' };
+let currentState = { activeUrl: '', activeHost: '', mods: [], filter: 'site', userScriptsAvailable: true };
 let toastTimer;
 
 async function send(type, args = {}) {
@@ -77,13 +78,23 @@ async function refresh(fromOpen = false) {
   renderAiMode(state.aiMode);
   modsBadge.hidden = !state.activeModsCount;
   modsBadge.textContent = String(state.activeModsCount || 0);
+  currentState.userScriptsAvailable = state.userScriptsAvailable !== false;
+  const tipEl = $('#userscripts-tip');
+  if (tipEl) {
+    tipEl.hidden = currentState.userScriptsAvailable || !state.hasEnabledJsMods;
+  }
 }
 
 function renderModsList() {
-  const { mods, activeUrl, filter } = currentState;
+  const { mods, activeUrl, filter, userScriptsAvailable } = currentState;
   const visible = filter === 'site' && activeUrl
     ? mods.filter(m => matchesModPattern(activeUrl, m.match))
     : mods;
+
+  const tipEl = $('#userscripts-tip');
+  if (tipEl) {
+    tipEl.hidden = userScriptsAvailable || !mods.some(m => m.enabled && m.js?.trim());
+  }
 
   modsListEl.textContent = '';
   if (!visible.length) {
@@ -188,6 +199,11 @@ function renderModsList() {
     delBtn.className = 'mod-btn danger';
     delBtn.textContent = 'Xoá';
     delBtn.addEventListener('click', async () => {
+      const confirmed = await confirmAction({
+        title: 'Xác nhận xoá giao diện',
+        message: `Bạn có chắc muốn xoá "${mod.name}" không? CSS/JS đã lưu sẽ bị gỡ khỏi trang.`
+      });
+      if (!confirmed) return;
       try {
         await send('mods:remove', { id: mod.id });
         showToast('Đã xoá: ' + mod.name);
@@ -207,6 +223,7 @@ async function refreshMods() {
   currentState.mods = data.mods || [];
   currentState.activeUrl = data.activeUrl || '';
   currentState.activeHost = data.activeHost || '';
+  currentState.userScriptsAvailable = data.userScriptsAvailable !== false;
   renderModsList();
 }
 
@@ -318,6 +335,9 @@ $('#btn-import-mod').addEventListener('click', () => {
 $('#btn-close-import').addEventListener('click', () => { $('#mod-import-drawer').hidden = true; });
 $('#btn-import-file-tab').addEventListener('click', openManagerTab);
 $('#btn-open-manager').addEventListener('click', openManagerTab);
+$('#btn-open-ext-settings')?.addEventListener('click', () => {
+  chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
+});
 
 $('#btn-confirm-import').addEventListener('click', async () => {
   try {

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "youtube:auth",
+    "path": ".agents/skills/youtube-auth/SKILL.md",
+    "description": "Initialize or refresh local authentication for www.youtube.com; use on fresh clones or expired sessions."
+  },
+  {
+    "name": "youtube:api",
+    "path": ".agents/skills/youtube-api/SKILL.md",
+    "description": "Inspect endpoints, inherited parameter groups, and reusable API execution for www.youtube.com."
+  },
+  {
+    "name": "youtube:browse",
+    "path": ".agents/skills/youtube-browse/SKILL.md",
+    "description": "Operate www.youtube.com directly in the logged-in browser when UI mode is requested or API is gated by CAPTCHA."
+  },
+  {
+    "name": "youtube:project",
+    "path": ".agents/skills/youtube-project/SKILL.md",
+    "description": "Route www.youtube.com tasks between reusable local API execution and browser UI workflows."
+  }
+]

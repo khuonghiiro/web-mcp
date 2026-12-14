@@ -15,6 +15,11 @@
       "domain": "flow.google.com",
       "namespace": "flow",
       "scheme": "website"
+    },
+    {
+      "domain": "www.youtube.com",
+      "namespace": "youtube",
+      "scheme": "website"
     }
   ]
 }

@@ -1,3 +1,5 @@
+import { confirmAction } from './confirm.js';
+
 const $ = (sel) => document.querySelector(sel);
 
 let mods = [];
@@ -148,6 +150,12 @@ $('#editor-form').addEventListener('submit', async (e) => {
 
 $('#btn-delete-one').addEventListener('click', async () => {
   if (!selectedId) return;
+  const mod = mods.find(m => m.id === selectedId);
+  const confirmed = await confirmAction({
+    title: 'Xác nhận xoá mod',
+    message: `Bạn có chắc muốn xoá "${mod?.name || selectedId}" không? Hành động này không thể hoàn tác.`
+  });
+  if (!confirmed) return;
   try {
     await send('mods:remove', { id: selectedId });
     selectedId = null;
