@@ -1,26 +1,119 @@
 ﻿<!doctype html>
 <html lang="vi">
-<head><meta charset="utf-8"><title>Web-to-MCP Studio</title><link rel="stylesheet" href="popup.css"></head>
+<head>
+  <meta charset="utf-8">
+  <title>Web-to-MCP Studio</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
 <body>
-  <header><div class="logo">W</div><div><h1>Web-to-MCP</h1><p>AI thao tác trên tab của bạn</p></div><span id="connection-dot" aria-hidden="true"></span></header>
-  <section class="card">
-    <label class="toggle-row" for="auto-connect"><span><strong>Tự kết nối AI</strong><small>Dùng tab này khi MCP sẵn sàng</small></span><input id="auto-connect" type="checkbox" role="switch"></label>
-    <p id="auto-status" class="hint">Chỉ áp dụng cho tab bạn chọn.</p>
-    <p id="bridge-status" class="connection-status" role="status">Đang kiểm tra kết nối…</p>
-    <button id="connect">Kết nối ngay</button>
-    <button id="disconnect" class="secondary" hidden>Ngắt kết nối</button>
-  </section>
-  <details class="advanced"><summary>Tùy chọn nâng cao</summary>
-    <label for="pairing" class="field-label">Mã kết nối riêng <span>(không bắt buộc)</span></label>
-    <input id="pairing" type="password" placeholder="Dán pairingUrl" autocomplete="off" spellcheck="false">
-    <p class="hint">Dùng khi cần chọn một phiên MCP khác. Sau khi dán, bấm Kết nối ngay.</p>
-    <h2>Ghi dữ liệu thủ công</h2>
-    <p id="status" role="status" aria-live="polite">Đang kiểm tra…</p>
-    <div class="button-row"><button id="start" class="secondary">Bắt đầu ghi</button><button id="stop" class="secondary">Dừng và tải file</button></div>
-    <p class="hint">Tự thao tác web rồi tải file. Nhập file tại run.bat → Công cụ nâng cao → 7.</p>
-    <p class="hint">File ghi có thể chứa dữ liệu riêng tư. Không chia sẻ mã kết nối hoặc cookie.</p>
-  </details>
-  <footer>Mở AI client, rồi yêu cầu AI thao tác website.</footer>
-  <script src="popup.js"></script>
+  <header class="topbar">
+    <img class="brand-icon" src="icons/icon48.png" alt="Web-to-MCP">
+    <div class="brand-text">
+      <h1>Web-to-MCP Studio</h1>
+      <p id="active-host" class="subtitle">Đang kiểm tra tab…</p>
+    </div>
+    <span id="status-pill" class="pill"><span class="dot"></span><span id="status-label">Chưa kết nối</span></span>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button id="tab-ai" class="tab active" role="tab" aria-selected="true">Điều khiển AI</button>
+    <button id="tab-mods" class="tab" role="tab" aria-selected="false">Giao diện JS/CSS <span id="mods-badge" class="badge" hidden>0</span></button>
+  </nav>
+
+  <main id="panel-ai" class="panel">
+    <section class="card">
+      <div id="bridge-status" class="status-box" role="status">Đang kiểm tra kết nối…</div>
+
+      <label class="setting-row" for="auto-connect">
+        <span>
+          <strong>Tự kết nối AI</strong>
+          <small>Tự nhận diện MCP Studio trên tab này</small>
+        </span>
+        <input id="auto-connect" type="checkbox" class="switch" role="switch" checked>
+      </label>
+
+      <div class="setting-row">
+        <span>
+          <strong>Chế độ thao tác</strong>
+          <small>Tự nhiên như người dùng hoặc nhanh</small>
+        </span>
+        <div class="segmented" role="group" aria-label="Chế độ thao tác">
+          <button id="mode-human" type="button" class="seg-btn">Tự nhiên</button>
+          <button id="mode-fast" type="button" class="seg-btn active">Nhanh</button>
+        </div>
+      </div>
+
+      <div class="primary-actions">
+        <button id="connect" type="button" class="btn-primary">Kết nối ngay</button>
+        <button id="disconnect" type="button" class="btn-danger" hidden>Ngắt kết nối</button>
+      </div>
+    </section>
+
+    <details class="manual-box">
+      <summary>Mã kết nối thủ công (khi chạy nhiều phiên MCP)</summary>
+      <div class="manual-body">
+        <input id="pairing" type="password" placeholder="Dán pairingUrl từ studio_extension_pair" autocomplete="off" spellcheck="false">
+      </div>
+    </details>
+  </main>
+
+  <main id="panel-mods" class="panel" hidden>
+    <div class="mods-toolbar">
+      <div class="segmented small">
+        <button id="filter-site" type="button" class="seg-btn active">Trang này</button>
+        <button id="filter-all" type="button" class="seg-btn">Tất cả</button>
+      </div>
+      <div class="toolbar-actions">
+        <button id="btn-new-mod" type="button" class="btn-chip primary" title="Thêm JS/CSS mới">+ Thêm</button>
+        <button id="btn-import-mod" type="button" class="btn-chip" title="Nhập JSON/CSS/JS">Import</button>
+        <button id="btn-export-mods" type="button" class="btn-chip" title="Xuất file JSON chia sẻ">Export</button>
+        <button id="btn-open-manager" type="button" class="btn-icon" title="Mở trình quản lý đầy đủ & chọn file">↗</button>
+      </div>
+    </div>
+
+    <section id="mod-editor-drawer" class="card drawer" hidden>
+      <div class="drawer-header">
+        <strong id="editor-title">Thêm giao diện JS/CSS</strong>
+        <button id="btn-close-editor" type="button" class="btn-ghost">✕</button>
+      </div>
+      <input id="mod-id" type="hidden">
+      <div class="field-grid">
+        <input id="mod-name" type="text" placeholder="Tên (vd: Giao diện gọn gàng)">
+        <input id="mod-match" type="text" placeholder="Domain (vd: example.com hoặc *)">
+      </div>
+      <label class="code-label">CSS</label>
+      <textarea id="mod-css" rows="3" spellcheck="false" placeholder="/* CSS tùy chỉnh giao diện */"></textarea>
+      <label class="code-label">JavaScript (tùy chọn)</label>
+      <textarea id="mod-js" rows="3" spellcheck="false" placeholder="// JS tùy chỉnh DOM / sự kiện"></textarea>
+      <div class="drawer-actions">
+        <button id="btn-save-mod" type="button" class="btn-primary">Lưu & Áp dụng</button>
+      </div>
+    </section>
+
+    <section id="mod-import-drawer" class="card drawer" hidden>
+      <div class="drawer-header">
+        <strong>Import JS / CSS / Bundle JSON</strong>
+        <button id="btn-close-import" type="button" class="btn-ghost">✕</button>
+      </div>
+      <div class="field-grid">
+        <select id="import-kind">
+          <option value="json">Bundle / Mod JSON</option>
+          <option value="css">Mã CSS thuần</option>
+          <option value="js">Mã JavaScript thuần</option>
+        </select>
+        <input id="import-match" type="text" placeholder="Domain áp dụng (nếu CSS/JS)">
+      </div>
+      <textarea id="import-text" rows="4" spellcheck="false" placeholder="Dán nội dung .web-mcp-mods.json, CSS hoặc JS vào đây…"></textarea>
+      <div class="drawer-actions">
+        <button id="btn-confirm-import" type="button" class="btn-primary">Nhập & Kích hoạt</button>
+        <button id="btn-import-file-tab" type="button" class="btn-secondary">Chọn file từ máy ↗</button>
+      </div>
+    </section>
+
+    <div id="mods-list" class="mods-list"></div>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="popup.js"></script>
 </body>
 </html>

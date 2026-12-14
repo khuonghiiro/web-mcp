@@ -2,6 +2,11 @@
   "version": 1,
   "sites": [
     {
+      "domain": "192.168.32.109",
+      "namespace": "web-192",
+      "scheme": "website"
+    },
+    {
       "domain": "chatgpt.com",
       "namespace": "chatgpt",
       "scheme": "website"

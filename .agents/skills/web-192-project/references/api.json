@@ -1,0 +1,165 @@
+{
+  "domain": "192.168.32.109",
+  "note": "Schema inferred from capture. Shared parameter sets are deduplicated in parameterGroups and inherited via parameterGroup. Required fields and semantics need verification; no captured values.",
+  "endpoints": [
+    {
+      "id": "3adb0e451ec7",
+      "origin": "http://192.168.32.109:8000",
+      "method": "GET",
+      "path": "/users/",
+      "parameters": [],
+      "statuses": [
+        200
+      ],
+      "verification": "observed-only"
+    },
+    {
+      "id": "0aae60d473be",
+      "origin": "http://192.168.32.109:8000",
+      "method": "GET",
+      "path": "/users/datatables/",
+      "parameters": [
+        {
+          "name": "draw",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "start",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "length",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "start_date",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "end_date",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "_",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        }
+      ],
+      "statuses": [
+        200
+      ],
+      "verification": "observed-only"
+    },
+    {
+      "id": "7888c4efd628",
+      "origin": "http://192.168.32.109:8000",
+      "method": "GET",
+      "path": "/configs/",
+      "parameters": [],
+      "statuses": [
+        200
+      ],
+      "verification": "observed-only"
+    },
+    {
+      "id": "b2803e17db04",
+      "origin": "http://192.168.32.109:8000",
+      "method": "GET",
+      "path": "/configs/approval/list/",
+      "parameters": [],
+      "statuses": [
+        200
+      ],
+      "verification": "observed-only"
+    },
+    {
+      "id": "9e24d5e8d0b4",
+      "origin": "http://192.168.32.109:8000",
+      "method": "GET",
+      "path": "/ticket/api/list/",
+      "parameters": [
+        {
+          "name": "draw",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "start",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "length",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "target",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "start_date",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "end_date",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        },
+        {
+          "name": "_",
+          "location": "query",
+          "type": "string",
+          "localOnly": false,
+          "required": "unknown"
+        }
+      ],
+      "statuses": [
+        200
+      ],
+      "verification": "observed-only"
+    },
+    {
+      "id": "561c7f47445f",
+      "origin": "http://192.168.32.109:8000",
+      "method": "GET",
+      "path": "/auto-etl/",
+      "parameters": [],
+      "statuses": [
+        200
+      ],
+      "verification": "observed-only"
+    }
+  ]
+}

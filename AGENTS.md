@@ -4,6 +4,7 @@ Read `.agents/rules/development-rules.md` when editing source code and `.agents/
 
 ## Website Skill Routing & Execution Split (API vs Web Browser)
 
+- **Studio MCP First (No Generic Browser Fallback)**: When the user asks to open, inspect, or operate on a website or an already-open browser tab in this workspace, always use `web-to-mcp-studio` (`studio_start` with `endpoint="extension"` on an active extension tab, then `studio_inspect`/`studio_click`/etc.). If `studio_*` tools are missing from the current session, do **not** fall back to a generic `browser` subagent; inform the user immediately that the `web-to-mcp-studio` MCP server is not loaded and tell them to run `pnpm studio:config` (or `setup.bat`) and reload MCP servers.
 - **Exact Hostname Lookup**: When a task involves a URL, resolve the exact hostname in `.agents/sites.json` or call `studio_site_guide`. Never guess namespaces or apply skills from a different domain.
 - **Two Execution Branches**: Every website task is split into two execution modes:
   1. **API (`<namespace>:api-<task>`)**: Fast direct HTTP/RPC execution using local cookies/auth tokens (`artifacts/<domain>/<session>/`) via the site's reusable `references/api-client.mjs`. Use immediately when `execution.api === "verified"` and `execution.captcha === "not-observed"`.

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "web-192:auth",
+    "path": ".agents/skills/web-192-auth/SKILL.md",
+    "description": "Initialize or refresh local authentication for 192.168.32.109; use on fresh clones or expired sessions."
+  },
+  {
+    "name": "web-192:api",
+    "path": ".agents/skills/web-192-api/SKILL.md",
+    "description": "Inspect endpoints, inherited parameter groups, and reusable API execution for 192.168.32.109."
+  },
+  {
+    "name": "web-192:browse",
+    "path": ".agents/skills/web-192-browse/SKILL.md",
+    "description": "Operate 192.168.32.109 directly in the logged-in browser when UI mode is requested or API is gated by CAPTCHA."
+  },
+  {
+    "name": "web-192:project",
+    "path": ".agents/skills/web-192-project/SKILL.md",
+    "description": "Route 192.168.32.109 tasks between reusable local API execution and browser UI workflows."
+  }
+]

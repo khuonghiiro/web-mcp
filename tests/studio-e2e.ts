@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { execFile } from 'node:child_process';
@@ -17,7 +18,8 @@ const address = fixture.address(); assert.ok(address && typeof address !== 'stri
 const url = `http://127.0.0.1:${address.port}/`;
 const extension = resolve('extension');
 const profile = join(root, 'profile');
-const context = await chromium.launchPersistentContext(profile, { executablePath: chromium.executablePath(), headless: true, args: ['--remote-debugging-port=0', '--disable-extensions-except=' + extension, '--load-extension=' + extension] });
+const browserTarget = existsSync(chromium.executablePath()) ? { executablePath: chromium.executablePath() } : { channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' };
+const context = await chromium.launchPersistentContext(profile, { ...browserTarget, headless: true, args: ['--remote-debugging-port=0', '--disable-extensions-except=' + extension, '--load-extension=' + extension] });
 const client = new Client({ name: 'studio-test', version: '1' });
 let generated: Client | undefined;
 try {
@@ -53,9 +55,60 @@ try {
   assert.equal(disarmed.ok, true, JSON.stringify(disarmed));
   assert.equal((await popup.evaluate(async () => (globalThis as any).chrome.runtime.sendMessage({ type: 'status' }))).autoTarget, null);
   await pairExtension(''); // Discovery also works with the one-shot Connect button.
+  const extStatus = await call(client, 'studio_extension_status');
+  assert.equal(extStatus.connected, true);
   await call(client, 'studio_start', { name: 'site', url, endpoint: 'extension' });
   const snapshot = await call(client, 'studio_inspect');
   assert.ok(snapshot.controls.some((c: any) => c.selector === '#search'));
+  // Test human-like hover & select on a dynamic dropdown, plus fast studio_batch.
+  await page.evaluate(() => {
+    const sel = document.createElement('select'); sel.id = 'mode-select';
+    sel.innerHTML = '<option value="a">Alpha</option><option value="b">Beta</option>';
+    document.body.append(sel);
+  });
+  await call(client, 'studio_hover', { selector: '#mode-select', mode: 'human' });
+  await call(client, 'studio_select', { selector: '#mode-select', label: 'Beta' });
+  assert.equal(await page.locator('#mode-select').inputValue(), 'b');
+  await page.locator('#mode-select').evaluate(el => el.remove());
+
+  const batchResult = await call(client, 'studio_batch', {
+    mode: 'fast',
+    steps: [
+      { type: 'fill', selector: '#search', value: 'fast-batch-query', parameter: 'query' },
+      { type: 'click', selector: '#go' },
+      { type: 'wait', selector: '#result' }
+    ]
+  });
+  assert.equal(batchResult.executed, 3);
+  assert.match(JSON.stringify(await call(client, 'studio_extract', { selector: '#result' })), /fast-batch-query/);
+
+  // Test UI inspection & live JS/CSS UI mod apply/toggle/reload/export/remove.
+  const uiLayout = await call(client, 'studio_ui_inspect');
+  assert.ok(uiLayout.viewport.width > 0 && uiLayout.theme);
+  const appliedMod = await call(client, 'studio_ui_apply', {
+    name: 'Test Dark Polish',
+    description: 'Dark background and badge',
+    css: 'body { background-color: rgb(18, 24, 38) !important; }',
+    js: 'const b = document.createElement("div"); b.id = "mcp-ui-badge"; b.dataset.webMcpMod = "badge"; b.textContent = "MODDED"; document.body.append(b); return () => b.remove();'
+  });
+  assert.equal(appliedMod.saved, true);
+  const modShot = await call(client, 'studio_screenshot', { selector: '#search', padding: 20, filename: 'mod-check' });
+  assert.ok((await readFile(modShot.path)).length > 500, 'Screenshot PNG should be non-empty');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(18, 24, 38)');
+  assert.equal(await page.locator('#mcp-ui-badge').innerText(), 'MODDED');
+  const modsList = await call(client, 'studio_ui_manage', { action: 'list' });
+  assert.equal(modsList.length, 1);
+  await call(client, 'studio_ui_manage', { action: 'toggle', id: appliedMod.mod.id, enabled: false });
+  assert.notEqual(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(18, 24, 38)');
+  assert.equal(await page.locator('#mcp-ui-badge').count(), 0);
+  await call(client, 'studio_ui_manage', { action: 'toggle', id: appliedMod.mod.id, enabled: true });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => getComputedStyle(document.body).backgroundColor === 'rgb(18, 24, 38)' && !!document.querySelector('#mcp-ui-badge'));
+  const exportedMods = await call(client, 'studio_ui_manage', { action: 'export' });
+  assert.equal(exportedMods.format, 'web-to-mcp-ui-mods-v1');
+  assert.equal(exportedMods.mods.length, 1);
+  await call(client, 'studio_ui_manage', { action: 'remove', id: appliedMod.mod.id });
+  assert.equal(await page.locator('#mcp-ui-badge').count(), 0);
   await page.evaluate(() => {
     const editor = document.createElement('div'); editor.id = 'rich-editor'; editor.contentEditable = 'true';
     editor.setAttribute('aria-label', 'Prompt'); editor.textContent = 'Old content'; document.body.append(editor);
@@ -113,8 +166,10 @@ try {
   await pairExtension(nextPair.pairingUrl);
   assert.match(JSON.stringify(await call(generated, 'browser_search', { query: 'replayed-over-extension' })), /replayed-over-extension/);
   assert.ok(!page.isClosed());
-  await popup.reload(); await popup.setViewportSize({ width: 400, height: 850 });
+  await popup.reload(); await popup.setViewportSize({ width: 410, height: 640 });
   await popup.screenshot({ path: join(root, 'connected-extension.png') });
+  await popup.locator('#tab-mods').click();
+  await popup.screenshot({ path: join(root, 'ui-mods-tab.png') });
   console.log('PASS: real MCP tools over extension and CDP → inspect/fill/click/scroll/extract/network/API preview/runtime → generated MCP → parameterized replay over CDP and extension. Browser session preserved; unauthorized bridge requests rejected.');
   console.log('Artifacts: ' + root);
 } finally {

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>Web-to-MCP — Trình quản lý Giao diện JS/CSS</title>
+  <link rel="stylesheet" href="manager.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <header class="side-header">
+        <img src="icons/icon48.png" alt="" class="logo">
+        <div>
+          <h1>Giao diện Web JS/CSS</h1>
+          <p>Nhúng, bật/tắt, import &amp; export chia sẻ</p>
+        </div>
+      </header>
+
+      <div class="side-actions">
+        <button id="btn-add" type="button" class="btn-primary">+ Tạo Mod mới</button>
+        <label class="btn-secondary file-label">
+          Import File (.json / .css / .js)
+          <input id="file-input" type="file" accept=".json,.css,.js" multiple hidden>
+        </label>
+        <button id="btn-export-all" type="button" class="btn-secondary">Export tất cả (.json)</button>
+      </div>
+
+      <div id="drop-zone" class="drop-zone">Kéo thả file <code>.json</code>, <code>.css</code> hoặc <code>.js</code> vào đây để nhập</div>
+      <input id="search" type="search" class="search" placeholder="Tìm theo tên hoặc domain…">
+      <div id="mod-list" class="mod-list"></div>
+    </aside>
+
+    <main class="editor">
+      <div id="empty-editor" class="empty-editor">
+        <h2>Chọn hoặc tạo mới một giao diện JS/CSS</h2>
+        <p>Bạn có thể bảo AI sửa lại giao diện web qua Web-to-MCP Studio, hoặc tự viết CSS/JS tại đây rồi Export gửi cho người khác import.</p>
+      </div>
+
+      <form id="editor-form" class="editor-form" hidden>
+        <div class="editor-top">
+          <input id="f-name" type="text" placeholder="Tên giao diện (vd: Giao diện gọn gàng)" required>
+          <label class="toggle-wrap">
+            <span>Bật mod</span>
+            <input id="f-enabled" type="checkbox" class="switch">
+          </label>
+        </div>
+
+        <div class="meta-row">
+          <div class="field">
+            <label for="f-match">Áp dụng cho Website / Pattern</label>
+            <input id="f-match" type="text" placeholder="vd: example.com, *.example.com, https://app.example.com/v2" required>
+          </div>
+          <div class="field">
+            <label for="f-desc">Mô tả ngắn</label>
+            <input id="f-desc" type="text" placeholder="Ghi chú thay đổi giao diện">
+          </div>
+        </div>
+
+        <div class="code-grid">
+          <div class="code-pane">
+            <div class="pane-head">
+              <label for="f-css">CSS tùy chỉnh</label>
+              <button id="btn-export-css" type="button" class="btn-mini">Tải .css</button>
+            </div>
+            <textarea id="f-css" spellcheck="false" placeholder="/* Viết CSS tùy chỉnh giao diện web... */"></textarea>
+          </div>
+
+          <div class="code-pane">
+            <div class="pane-head">
+              <label for="f-js">JavaScript tùy chỉnh (trả về hàm cleanup nếu muốn hoàn tác khi tắt)</label>
+              <button id="btn-export-js" type="button" class="btn-mini">Tải .js</button>
+            </div>
+            <textarea id="f-js" spellcheck="false" placeholder="// Viết JS tùy chỉnh DOM...&#10;// return () => { /* dọn dẹp khi tắt */ };"></textarea>
+          </div>
+        </div>
+
+        <div class="editor-footer">
+          <div class="left-btns">
+            <button type="submit" class="btn-primary">Lưu &amp; Áp dụng lên tab đang mở</button>
+            <button id="btn-export-one" type="button" class="btn-secondary">Export .json</button>
+            <button id="btn-copy-one" type="button" class="btn-secondary">Sao chép JSON</button>
+          </div>
+          <button id="btn-delete-one" type="button" class="btn-danger">Xoá mod</button>
+        </div>
+      </form>
+      <div id="status-bar" class="status-bar" hidden></div>
+    </main>
+  </div>
+  <script type="module" src="manager.js"></script>
+</body>
+</html>

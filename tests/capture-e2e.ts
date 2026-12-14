@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { chromium } from 'playwright';
@@ -19,8 +20,9 @@ const url = `http://127.0.0.1:${address.port}/`;
 const extensionPath = resolve('extension');
 const profile = join(root, 'profile');
 await writeJson(join(profile, 'Default/Preferences'), { download: { default_directory: join(root, 'downloads'), prompt_for_download: false }, savefile: { default_directory: join(root, 'downloads') } });
+const browserTarget = existsSync(chromium.executablePath()) ? { executablePath: chromium.executablePath() } : { channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' };
 const context = await chromium.launchPersistentContext(profile, {
-  executablePath: chromium.executablePath(), headless: true,
+  ...browserTarget, headless: true,
   acceptDownloads: true, downloadsPath: join(root, 'downloads'),
   args: ['--remote-debugging-port=0', `--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`]
 });
@@ -72,17 +74,22 @@ try {
   await assert.rejects(importCapture(captureFile, imported), /EEXIST/);
   await popup.reload();
   assert.match(await popup.locator('h1').innerText(), /Web-to-MCP/);
-  await popup.locator('summary').click();
-  assert.ok(await popup.locator('#stop').isVisible(), 'Manual export is inside advanced options');
-  const [download] = await Promise.all([popup.waitForEvent('download', { timeout: 15000 }), popup.locator('#stop').click()]);
-  const downloadPath = join(root, 'downloaded.web-mcp.json');
+  await popup.locator('#tab-mods').click();
+  await popup.locator('#btn-new-mod').click();
+  await popup.locator('#mod-name').fill('Clean Fixture');
+  await popup.locator('#mod-match').fill('127.0.0.1');
+  await popup.locator('#mod-css').fill('body { border-top: 4px solid #2563eb; }');
+  await popup.locator('#btn-save-mod').click();
+  await popup.waitForSelector('.mod-card');
+  const [download] = await Promise.all([popup.waitForEvent('download', { timeout: 15000 }), popup.locator('#btn-export-mods').click()]);
+  const downloadPath = join(root, 'exported.web-mcp-mods.json');
   try { await download.saveAs(downloadPath); }
   catch (error) {
     const details = await popup.evaluate(async () => (await (globalThis as any).chrome.downloads.search({ limit: 1, orderBy: ['-startTime'] })).map((item: any) => ({ state: item.state, error: item.error, filename: item.filename })));
     throw new Error(String(error) + ' ' + JSON.stringify(details));
   }
-  assert.equal((await readJson(downloadPath) as { format: string }).format, 'web-to-mcp-capture-v1');
-  await popup.setViewportSize({ width: 380, height: 620 });
+  assert.equal((await readJson(downloadPath) as { format: string }).format, 'web-to-mcp-ui-mods-v1');
+  await popup.setViewportSize({ width: 410, height: 640 });
   await popup.screenshot({ path: join(root, 'extension.png') });
   console.log('PASS extension: actual unpacked extension captured authenticated API, exported/imported four API paths, refused overwrite.');
   console.log('Artifacts: ' + root);
