@@ -54,12 +54,45 @@ async function getAiMode() {
 
 async function getAutoEnabled() {
   const { autoEnabled } = await chrome.storage.local.get('autoEnabled');
-  return autoEnabled !== false;
+  return autoEnabled === true;
 }
 
 async function getMods() {
   const { uiMods } = await chrome.storage.local.get('uiMods');
   return Array.isArray(uiMods) ? uiMods : [];
+}
+
+async function getModConfigs() {
+  const { uiModConfigs } = await chrome.storage.local.get('uiModConfigs');
+  return uiModConfigs && typeof uiModConfigs === 'object' && !Array.isArray(uiModConfigs) ? uiModConfigs : {};
+}
+
+async function setModConfig(key, value) {
+  if (typeof key !== 'string' || !/^[a-zA-Z0-9_.-]{1,80}$/.test(key)) return;
+  if (typeof value !== 'string' || value.length > 20000) return;
+  const configs = await getModConfigs();
+  configs[key] = value;
+  await chrome.storage.local.set({ uiModConfigs: configs });
+}
+
+function installConfigBridgeInPage(configs) {
+  try {
+    if (configs && typeof configs === 'object') {
+      for (const [k, v] of Object.entries(configs)) {
+        if (typeof v === 'string') {
+          try { localStorage.setItem(k, v); } catch {}
+        }
+      }
+      window.dispatchEvent(new CustomEvent('__webMcpConfigLoaded', { detail: configs }));
+    }
+    if (window.__webMcpConfigBridgeReady) return;
+    window.__webMcpConfigBridgeReady = true;
+    window.addEventListener('__webMcpConfigSave', (ev) => {
+      const detail = ev?.detail;
+      if (!detail || typeof detail.key !== 'string' || typeof detail.value !== 'string') return;
+      chrome.runtime.sendMessage({ type: 'modConfig:set', key: detail.key, value: detail.value }).catch(() => {});
+    });
+  } catch {}
 }
 
 function buildUserScriptCode(mod) {
@@ -291,6 +324,13 @@ async function syncTabMods(tabId, url, phase = 'complete') {
     const mods = await getMods();
     const matching = mods.filter(m => m.enabled && matchesModPattern(url, m.match));
     if (!matching.length) return;
+    const configs = await getModConfigs();
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      world: 'ISOLATED',
+      func: installConfigBridgeInPage,
+      args: [configs]
+    }).catch(() => {});
     // Note: check scripts already registered BEFORE this page load; if newly synced now, still inject once on this load.
     const alreadyRegisteredIds = phase === 'complete' ? await ensureUserScriptsSynced(mods) : null;
     for (const mod of matching) {
@@ -311,6 +351,13 @@ async function syncMatchingOpenTabs(mod) {
   for (const tab of tabs) {
     if (!tab.id || !tab.url || !/^https?:\/\//i.test(tab.url)) continue;
     if (matchesModPattern(tab.url, mod.match)) {
+      const configs = await getModConfigs();
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        world: 'ISOLATED',
+        func: installConfigBridgeInPage,
+        args: [configs]
+      }).catch(() => {});
       const res = await applyModToTab(tab.id, mod, false).catch(err => ({ ok: false, error: err.message }));
       if (res?.jsWarning) warnings.push(res.jsWarning);
     } else {
@@ -542,6 +589,13 @@ async function remoteAction(type, args = {}) {
       else mods.push(mod);
       await saveMods(mods);
     }
+    const configs = await getModConfigs();
+    await chrome.scripting.executeScript({
+      target: { tabId: session.tabId },
+      world: 'ISOLATED',
+      func: installConfigBridgeInPage,
+      args: [configs]
+    }).catch(() => {});
     const applyResult = await applyModToTab(session.tabId, mod, false);
     return {
       saved: args.save !== false,
@@ -792,13 +846,7 @@ async function tryAutoConnect() {
   if (!await getAutoEnabled()) return;
   autoProbing = true;
   try {
-    const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-    const activeUrl = activeTab?.url ?? (await chrome.debugger.getTargets()).find(t => t.tabId === activeTab?.id)?.url;
-    let { autoTarget } = await chrome.storage.session.get('autoTarget');
-    if (activeTab?.id && /^https?:\/\//.test(activeUrl ?? '')) {
-      autoTarget = { tabId: activeTab.id, origin: new URL(activeUrl).origin };
-      await chrome.storage.session.set({ autoTarget });
-    }
+    const { autoTarget } = await chrome.storage.session.get('autoTarget');
     if (!autoTarget) return;
     const tab = await chrome.tabs.get(autoTarget.tabId).catch(() => null);
     if (!tab) { await chrome.storage.session.remove('autoTarget'); return; }
@@ -841,14 +889,14 @@ async function armAuto() {
 }
 
 chrome.runtime.onInstalled.addListener(() => {
-  void chrome.alarms.create('studio-auto', { periodInMinutes: 0.5 });
+  void chrome.storage.local.set({ autoEnabled: false });
+  void stopAuto();
   void syncUserScripts();
-  void tryAutoConnect();
 });
 chrome.runtime.onStartup.addListener(() => {
-  void chrome.alarms.create('studio-auto', { periodInMinutes: 0.5 });
+  void chrome.storage.local.set({ autoEnabled: false });
+  void stopAuto();
   void syncUserScripts();
-  void tryAutoConnect();
 });
 
 chrome.alarms.onAlarm.addListener(alarm => { if (alarm.name === 'studio-auto') void tryAutoConnect(); });
@@ -867,12 +915,25 @@ chrome.tabs.onActivated.addListener(() => { void tryAutoConnect(); });
 
 chrome.tabs.onRemoved.addListener(tabId => {
   void clearAppliedCssTab(tabId);
-  void chrome.storage.session.get('autoTarget').then(({ autoTarget }) => { if (autoTarget?.tabId === tabId) return stopAuto(); });
+  void chrome.storage.session.get('autoTarget').then(({ autoTarget }) => {
+    if (autoTarget?.tabId === tabId) {
+      void chrome.storage.local.set({ autoEnabled: false });
+      return stopAuto();
+    }
+  });
 });
 
 chrome.debugger.onDetach.addListener((source, reason) => {
-  if (reason === 'canceled_by_user' && session?.tabId === source.tabId) void stopAuto();
-  if (session?.tabId === source.tabId) { session = undefined; bridge = undefined; }
+  if (reason === 'canceled_by_user' && session?.tabId === source.tabId) {
+    void chrome.storage.local.set({ autoEnabled: false });
+    void stopAuto();
+  }
+  if (session?.tabId === source.tabId) {
+    const oldBridge = bridge;
+    session = undefined;
+    bridge = undefined;
+    if (oldBridge) void bridgeFetch(oldBridge, '/disconnect', {}).catch(() => {});
+  }
   void setBadge('');
 });
 
@@ -910,6 +971,11 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       const mode = message.mode === 'fast' ? 'fast' : 'human';
       await chrome.storage.local.set({ aiMode: mode });
       return { aiMode: mode };
+    }
+
+    if (message.type === 'modConfig:set') {
+      await setModConfig(message.key, message.value);
+      return {};
     }
 
     if (message.type === 'mods:list') {
